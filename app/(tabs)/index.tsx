@@ -1,98 +1,240 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { useState } from "react";
+import {
+  Button,
+  FlatList,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [task2, setTask] = useState("");
+  const [dueDate, setDate] = useState(new Date());
+  const [show, setShow] = useState(false);
+  const [selectedDate, setSelectedDate] = useState();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const [todo, setTodo] = useState([
+    { id: 1, task: "wash some cloths", date: new Date().toDateString() },
+    { id: 2, task: "go for body workout", date: new Date().toDateString() },
+  ]);
+
+  const [editId, setEditId] = useState(null); // Track editing state
+
+  // 📅 Handle Date Selection
+  const selectDueDate = (event, date) => {
+    if (event.type === "dismissed") {
+      setShow(false);
+      return;
+    }
+    setSelectedDate(date);
+    setShow(Platform.OS === "ios");
+    setDate(date);
+  };
+
+  // ➕ or ✏️ Add / Update Task
+  function addTask() {
+    if (!task2.trim()) {
+      return alert("Add a task");
+    }
+
+    if (editId !== null) {
+      // ✏️ Update existing task
+      const updatedTodos = todo.map((item) =>
+        item.id === editId
+          ? { ...item, task: task2, date: dueDate.toDateString() }
+          : item
+      );
+      setTodo(updatedTodos);
+      setEditId(null);
+    } else {
+      // ➕ Add new task
+      const newTask = {
+        id: Date.now(),
+        task: task2,
+        date: dueDate.toDateString(),
+      };
+      setTodo([...todo, newTask]);
+    }
+
+    setTask("");
+  }
+
+  // 🗑️ Delete a Task
+  function deleteTask(id) {
+    const updateTodoList = todo.filter((item) => item.id !== id);
+    setTodo(updateTodoList);
+  }
+
+  // ✏️ Start Editing a Task
+  function startEdit(id) {
+    const taskToEdit = todo.find((item) => item.id === id);
+    if (!taskToEdit) return;
+
+    setTask(taskToEdit.task);
+    setDate(new Date(taskToEdit.date));
+    setEditId(id);
+  }
+
+  return (
+    <View style={style.Body}>
+      <Text style={style.Title}>To-Do List</Text>
+
+      <View style={style.taskRow}>
+        <Text style={style.Option}>
+          {editId ? "Edit Task" : "Add Task"}
+        </Text>
+
+        <View style={style.inputElements}>
+          <TextInput
+            style={style.input}
+            placeholder="Enter a task"
+            value={task2}
+            onChangeText={setTask}
+          />
+          <Button
+            title={dueDate.toDateString()}
+            onPress={() => setShow(true)}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[
+            style.submitBtn,
+            { backgroundColor: editId ? "green" : "#007bff" },
+          ]}
+          onPress={addTask}
+        >
+          <Text style={style.submitText}>
+            {editId ? "Update Task" : "Add Task"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {show && (
+        <DateTimePicker
+          value={dueDate}
+          mode="date"
+          display="default"
+          onChange={selectDueDate}
+        />
+      )}
+
+      <View style={style.displayTask}>
+        <Text style={style.Option}>Tasks</Text>
+
+        <FlatList
+          data={todo}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={({ item }) => (
+            <View style={style.todoList}>
+              <Text>
+                {item.id}. {item.task} — {item.date}
+              </Text>
+              <View style={style.taskButtons}>
+                <Button
+                  color={"green"}
+                  title="Edit"
+                  onPress={() => startEdit(item.id)}
+                />
+                <Button
+                  color={"red"}
+                  title="Delete"
+                  onPress={() => deleteTask(item.id)}
+                />
+              </View>
+            </View>
+          )}
+        />
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+const style = StyleSheet.create({
+  Body: {
+    flex: 1,
+    alignItems: "center",
+    maxWidth: 700,
+    paddingTop: 40,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  displayTask: {
+    margin: 25,
+    borderWidth: 2,
+    borderColor: "black",
+    borderRadius: 10,
+    padding: 15,
+    width: "90%",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  todoList: {
+    margin: 10,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#f2f2f2",
+  },
+
+  taskButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+
+  submitBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: "center",
+    width: 170,
+    height: 40,
+    justifyContent: "center",
+    alignSelf: "center",
+  },
+
+  submitText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "bold",
+  },
+
+  taskRow: {
+    flexDirection: "column",
+    alignContent: "space-evenly",
+  },
+
+  inputElements: {
+    flexDirection: "row",
+    alignItems: "center",
+    margin: 5,
+  },
+
+  Title: {
+    textAlign: "center",
+    marginTop: 20,
+    marginBottom: 10,
+    fontSize: 30,
+    fontWeight: "bold",
+    color: "black",
+  },
+
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 10,
+    width: 200,
+    marginRight: 5,
+  },
+
+  Option: {
+    fontSize: 18,
+    margin: 20,
+    textAlign: "center",
+    fontWeight: "600",
   },
 });
